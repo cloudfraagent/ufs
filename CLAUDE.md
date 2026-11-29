@@ -133,8 +133,15 @@ nestFS passes the optional interfaces (Chmod, Chown, Lchown, Chtimes,
 Symlink, Link, Mkdir, CopyFile, WriteFile, OpenFile) through to the file
 system holding the name via `drivers/polyfills`, so a native method below a
 mount stays reachable; one the file system lacks comes back wrapping
-`errors.ErrUnsupported`. It copies across two mounts by streaming and
-refuses a hard link across two as unsupported.
+`errors.ErrUnsupported`. It refuses a hard link across two mounts as
+unsupported. CopyFile resolves both paths through every nested mount
+(including a nestFS mounted with `FSBuilder.MountFS` and archive content) as
+Rename does: one file system holding both ends, or one mounted twice, copies
+natively; otherwise the content is streamed, created with O_EXCL and the
+source's mode, and a partial destination is removed. It refuses a destination
+that is taken (mount points and mount-only directories included), inside
+archive content, or an archive name whose `.d` directory exists, and a source
+that is not a regular file.
 
 The fstab `ro` option and the implicit read-only null root both map to the
 `readOnly` option, so they need `drivers/decorators/readonlyfs` imported.
