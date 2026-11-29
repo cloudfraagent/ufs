@@ -235,6 +235,15 @@ func (r *recordingFS) CopyFile(src string, dst string) error {
 	return r.record("copy %s %s", src, dst)
 }
 
+// IsSame reports whether other is this recording file system. memFS's own
+// IsSame, which recordingFS would otherwise inherit, compares the memFS inside
+// rather than the wrapper, so one recordingFS mounted at two places would not
+// be the same as itself.
+func (r *recordingFS) IsSame(other fs.FS) bool {
+	o, ok := other.(*recordingFS)
+	return ok && o == r
+}
+
 func (r *recordingFS) took() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()

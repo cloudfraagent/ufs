@@ -140,22 +140,17 @@ func TestNestFSCopyFileAcrossLevels(t *testing.T) {
 	}
 }
 
-// TestNestFSCopyFileKeepsMode checks that a copy streamed across two mounts
-// gives the destination the source's permission bits, where the destination
-// keeps them.
-func TestNestFSCopyFileKeepsMode(t *testing.T) {
+// TestNestFSCopyFileArchive copies an archive file and checks that its
+// auto-mounted content is not copied as a tree of its own but comes with the
+// file: the copy is mounted as an archive in turn.
+func TestNestFSCopyFileArchive(t *testing.T) {
 	t.Parallel()
-	fsys, err := NewFSBuilder("memory://").MountFS("a", mustBaseFS(t, "memory://")).MountFS("b", mustBaseFS(t, "memory://")).Build(t.Context())
-	ufsTesting.Must(t, err)
-	t.Cleanup(ufsTesting.ValidateClose(t, fsys))
-	if err := fsys.(types.WriteFileFS).WriteFile("a/secret.txt", []byte("s"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := copyFile(fsys, "a/secret.txt", "b/secret.txt"); err != nil {
-		t.Fatalf("CopyFile across mounts = %v, want nil", err)
-	}
-	if info, err := fsys.Stat("b/secret.txt"); err != nil || info.Mode().Perm() != 0o600 {
-		t.Errorf("mode of the copy = %v, %v, want 0600", info.Mode().Perm(), err)
+	tree := newCopyTree(t)
+	for _, dst := range []string{"copy.zip", "m/copy.zip"} {
+		if err := copyFile(tree.fsys, "data.zip", dst); err != nil {
+			t.Fatalf("CopyFile(data.zip, %q) = %v, want nil", dst, err)
+		}
+		assertFileContent(t, tree.fsys, dst+archiveDirExt+"/in.txt", "in")
 	}
 }
 

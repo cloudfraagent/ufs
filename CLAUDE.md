@@ -136,12 +136,13 @@ mount stays reachable; one the file system lacks comes back wrapping
 `errors.ErrUnsupported`. It refuses a hard link across two mounts as
 unsupported. CopyFile resolves both paths through every nested mount
 (including a nestFS mounted with `FSBuilder.MountFS` and archive content) as
-Rename does: one file system holding both ends, or one mounted twice, copies
-natively; otherwise the content is streamed, created with O_EXCL and the
-source's mode, and a partial destination is removed. It refuses a destination
-that is taken (mount points and mount-only directories included), inside
-archive content, or an archive name whose `.d` directory exists, and a source
-that is not a regular file.
+Rename does, and groups the copy by the two inner file systems: one holding
+both ends (or mounted at both) copies within itself via `polyfills.CopyFile`,
+two copy between them via `ops.Copy`, and a partial destination is removed.
+Archive auto-mounts are the nest's own view, not mounts, so they do not count
+as taking a name. It refuses a destination that is taken (mount points and
+mount-only directories included), inside archive content, or an archive name
+whose `.d` directory exists, and a source that is not a regular file.
 
 The fstab `ro` option and the implicit read-only null root both map to the
 `readOnly` option, so they need `drivers/decorators/readonlyfs` imported.
